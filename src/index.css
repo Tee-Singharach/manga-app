@@ -1,149 +1,88 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap');
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import './packages/theme/theme.css';
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@custom-variant dark (&:where(.dark, .dark *));
 
-:root {
-  /* ReadToon.com inspired color palette */
-  --primary-color: #FF6B35;
-  --primary-dark: #E85D2C;
-  --secondary-color: #004E89;
-  --accent-color: #1A659E;
-  --text-primary: #1D3557;
-  --text-secondary: #6C757D;
-  --bg-light: #F8F9FA;
-  --bg-white: #FFFFFF;
-  --border-color: #E9ECEF;
-  --shadow-sm: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24);
-  --shadow-md: 0 4px 6px rgba(0,0,0,0.1);
-  --shadow-lg: 0 10px 20px rgba(0,0,0,0.15);
-}
-
-body {
-  margin: 0;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  background-color: var(--bg-light);
-  color: var(--text-primary);
-  line-height: 1.6;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-a {
-  color: var(--accent-color);
-  text-decoration: none;
-  transition: color 0.2s ease;
-}
-
-a:hover {
-  color: var(--primary-color);
-}
-
-h1, h2, h3, h4, h5, h6 {
-  font-weight: 700;
-  line-height: 1.2;
-  margin-top: 0;
-}
-
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: #f1f1f1;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #888;
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #555;
-}
-
-/* Custom components */
-.btn {
-  @apply py-2 px-4 rounded-lg font-medium transition-all duration-200;
-}
-
-.btn-primary {
-  @apply bg-orange-500 text-white hover:bg-orange-600 shadow-md;
-}
-
-.btn-secondary {
-  @apply bg-blue-600 text-white hover:bg-blue-700 shadow-md;
-}
-
-.card {
-  @apply bg-white rounded-lg overflow-hidden shadow-sm hover:shadow-lg transition-shadow duration-200;
-}
-
-.section-title {
-  @apply text-2xl font-bold mb-4 text-gray-800;
-}
-
-/* Loading animation */
-@keyframes pulse {
-  0% {
-    opacity: 1;
+@layer base {
+  * {
+    @apply border-border;
   }
-  50% {
-    opacity: 0.5;
+
+  html {
+    scrollbar-color: var(--color-gray-500) transparent;
   }
-  100% {
-    opacity: 1;
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    line-height: 1.6;
+  }
+
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 }
 
-.loading {
-  animation: pulse 1.5s infinite ease-in-out;
+/* Page side padding */
+@utility gutter {
+  @apply w-full px-4 sm:px-6 lg:px-8 2xl:px-12;
 }
 
-/* Responsive image container */
-.image-container {
-  @apply w-full h-0 overflow-hidden relative;
+/* Leading of 1.4 or more keeps Thai vowels and tone marks from being clipped */
+@utility page-title {
+  @apply text-2xl leading-[1.4] font-bold lg:text-[28px];
 }
 
-.image-container-16-9 {
-  padding-bottom: 56.25%;
+/* Most MangaDex covers are close to 5:7. Cover handles the ones that are not. */
+@utility cover-ratio {
+  aspect-ratio: 5 / 7;
 }
 
-.image-container-3-4 {
-  padding-bottom: 133.33%;
+@utility manga-grid {
+  @apply grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-6 lg:gap-y-9 2xl:gap-x-6;
 }
 
-.image-container img {
-  @apply absolute top-0 left-0 w-full h-full object-cover;
+/* One row of cards: swiped sideways on phones, with the next card peeking in, a grid from sm up */
+@utility manga-row {
+  @apply -mx-4 flex snap-x scroll-px-4 gap-x-3 overflow-x-auto px-4 [scrollbar-width:none];
+  @apply sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-x-5 sm:gap-y-7 sm:overflow-visible sm:px-0 lg:grid-cols-6 2xl:gap-x-6;
+
+  & > * {
+    @apply max-sm:w-[42vw] max-sm:flex-none max-sm:snap-start;
+  }
 }
 
-/* Horizontal scroll container */
-.horizontal-scroll {
-  @apply flex overflow-x-auto space-x-4 pb-4;
-  scrollbar-width: thin;
+/* Shared by the hero and its skeleton so the page doesn't move when it loads. The navbar lies on top. */
+@utility hero-height {
+  @apply min-h-[410px] pt-[4.5rem] pb-14 sm:min-h-[440px] lg:min-h-[420px] lg:pt-20 lg:pb-12 xl:min-h-[464px] 2xl:min-h-[498px];
 }
 
-.horizontal-scroll::-webkit-scrollbar {
-  height: 6px;
+/* Restarted by AppLayout on navigation. Opacity only: a transform would break sticky children. */
+@keyframes route-fade {
+  from { opacity: 0; }
 }
 
-.horizontal-scroll::-webkit-scrollbar-track {
-  background: #f1f1f1;
-  border-radius: 3px;
+.route-fade {
+  animation: route-fade 200ms ease-out;
 }
 
-.horizontal-scroll::-webkit-scrollbar-thumb {
-  background: #888;
-  border-radius: 3px;
-}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 
-.horizontal-scroll::-webkit-scrollbar-thumb:hover {
-  background: #555;
+  :active {
+    scale: none !important;
+  }
 }

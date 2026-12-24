@@ -1,0 +1,140 @@
+/* Every colour, font and animation of the site. To change the theme, edit only this file:
+   `:root` is the light theme and `.dark` the dark one.
+   primary = main button; brand = active mark, progress and focus ring only. */
+
+@theme {
+  /* Cool neutrals */
+  --color-gray-50: #f7f8fa;
+  --color-gray-100: #f2f4f7;
+  --color-gray-200: #e3e7ec;
+  --color-gray-300: #c2c9d2;
+  --color-gray-400: #9aa3af;
+  --color-gray-500: #6f7884;
+  --color-gray-600: #59626e;
+  --color-gray-700: #3a414b;
+  --color-gray-800: #262b33;
+  --color-gray-900: #14171c;
+  --color-gray-950: #0b0d10;
+
+  --animate-fade-up: fade-up 200ms ease-out backwards;
+  --animate-hero: fade-up 350ms ease-out;
+  --animate-heart-pop: heart-pop 300ms ease-out;
+
+  --animate-bob: bob 4s ease-in-out infinite;
+
+  @keyframes bob {
+    50% { transform: translateY(-6px); }
+  }
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(8px); }
+  }
+  @keyframes heart-pop {
+    40% { transform: scale(1.35); }
+  }
+}
+
+@theme inline {
+  --font-sans: 'IBM Plex Sans Thai', var(--font-cjk), system-ui, sans-serif;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-dark: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-skeleton: var(--skeleton);
+  --color-numeral: var(--numeral);
+  --color-page: var(--page);
+}
+
+:root {
+  --radius: 0.5rem;
+  --background: #ffffff;
+  --foreground: #0e1318;
+  --card: #ffffff;
+  --card-foreground: #0e1318;
+  --popover: #ffffff;
+  --popover-foreground: #0e1318;
+  --primary: #0e1318;
+  --primary-hover: #2b333d;
+  --primary-foreground: #ffffff;
+  --secondary: #f2f4f7;
+  --secondary-foreground: #0e1318;
+  --muted: #f2f4f7;
+  --muted-foreground: #59626e;
+  --accent: #e6eaef;
+  --accent-foreground: #0e1318;
+  --destructive: #b42318;
+  --border: #e3e7ec;
+  --input: #c2c9d2;
+  --ring: #0a7196;
+  --brand: #0a7196;
+  --numeral: #868f9b;
+  /* The page behind everything. Not redefined by nested .dark areas, so they can fade into it. */
+  --page: #ffffff;
+  --skeleton: #eceff3;
+
+  --font-cjk: 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', 'Apple SD Gothic Neo', 'Malgun Gothic',
+    'PingFang SC', 'Microsoft YaHei';
+  color-scheme: light;
+}
+
+:root:lang(ko) {
+  --font-cjk: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Hiragino Sans', 'Yu Gothic UI',
+    'Microsoft YaHei';
+}
+
+:root:lang(zh) {
+  --font-cjk: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Hiragino Sans', 'Yu Gothic UI',
+    'Malgun Gothic';
+}
+
+html.dark {
+  --page: #0b0d10;
+}
+
+/* Also set on the hero, the manga header and the reader, which stay dark in both themes */
+.dark {
+  --background: #0b0d10;
+  --foreground: #f2f4f7;
+  --card: #14171c;
+  --card-foreground: #f2f4f7;
+  --popover: #1b1f25;
+  --popover-foreground: #f2f4f7;
+  --secondary: #1b1f25;
+  --secondary-foreground: #f2f4f7;
+  --muted: #1b1f25;
+  --muted-foreground: #9aa3af;
+  --accent: #262b33;
+  --accent-foreground: #f2f4f7;
+  --destructive: #f0908a;
+  --border: #22272e;
+  --input: #3a414b;
+  --primary: #f2f4f7;
+  --primary-hover: #d3d9e1;
+  --primary-foreground: #0b0d10;
+  --ring: #4cc3e8;
+  --brand: #4cc3e8;
+  --numeral: #626b77;
+  --skeleton: #1b1f25;
+  color-scheme: dark;
+}

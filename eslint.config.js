@@ -31,7 +31,7 @@ export default defineConfig([
     languageOptions: { globals: globals.node },
   },
   {
-    files: ["src/contexts/**"],
+    files: ["src/contexts/**", "src/packages/**"],
     rules: { "react-refresh/only-export-components": "off" },
   },
 ])
