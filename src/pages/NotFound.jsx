@@ -1,32 +1,18 @@
 import { Link } from "react-router-dom";
+import { Button } from "@/packages/ui";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export default function NotFound() {
+  const { t } = useLanguage();
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="text-center">
-          <h1 className="text-9xl font-bold text-primary">404</h1>
-          <h2 className="mt-4 text-3xl font-extrabold text-gray-900">Page not found</h2>
-          <p className="mt-2 text-lg text-gray-600">
-            Sorry, we couldn't find the page you're looking for.
-          </p>
-          <div className="mt-6">
-            <Link
-              to="/"
-              className="btn btn-primary"
-            >
-              Go back home
-            </Link>
-          </div>
-          <div className="mt-8">
-            <img
-              src="https://via.placeholder.com/400x300?text=Lost+in+the+Comic+Universe"
-              alt="Lost in the comic universe"
-              className="mx-auto rounded-lg shadow-md"
-            />
-          </div>
-        </div>
-      </div>
+    <div className="gutter flex min-h-[70vh] flex-col justify-center">
+      <img src="/logo.svg" alt="" className="mb-8 size-28 animate-bob rounded-2xl" />
+      <p className="text-[clamp(7rem,28vw,18rem)] leading-[0.8] font-bold tracking-tighter" aria-hidden="true">404</p>
+      <h1 className="page-title mt-8">{t("pageNotFound")}</h1>
+      <p className="mt-1 text-muted-foreground">{t("pageNotFoundNote")}</p>
+      <Button asChild size="lg" className="mt-6 w-fit">
+        <Link to="/">{t("backHome")}</Link>
+      </Button>
     </div>
   );
 }
