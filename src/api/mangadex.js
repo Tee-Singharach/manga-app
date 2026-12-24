@@ -1,7 +1,44 @@
 import axios from "axios";
 
 const API_BASE = "/api";
+const ALL_RATINGS = ["safe", "suggestive", "erotica", "pornographic"];
 const UPLOADS_BASE = "/api";
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+// Titles with these tags sexualise minors and are never listed
+const BLOCKED_TAGS = [
+  "2d1f5d56-a1e5-4d0d-a961-2193588b08ec",
+  "ddefd648-5140-4e5f-ba18-4eca4071d19b",
+];
+
+// Turn a MangaDex manga record into the shape the UI uses
+function toManga(manga, coverSize) {
+  const { attributes, relationships } = manga;
+  const find = (type) => relationships.find((r) => r.type === type)?.attributes;
+  const cover = find("cover_art");
+  const author = find("author")?.name || null;
+  const { title, description } = attributes;
+
+  return {
+    id: manga.id,
+    title: title.en || title["ja-ro"] || title.ja || Object.values(title)[0] || "",
+    description: description?.en || Object.values(description || {})[0] || "",
+    coverUrl: cover
+      ? `${UPLOADS_BASE}/covers/${manga.id}/${cover.fileName}.${coverSize}.jpg`
+      : "/no-cover.svg",
+    author,
+    artist: find("artist")?.name || author,
+    status: attributes.status,
+    year: attributes.year,
+    lastChapter: attributes.lastChapter,
+    contentRating: attributes.contentRating,
+    publicationDemographic: attributes.publicationDemographic,
+    tags: attributes.tags.map((tag) => tag.attributes.name.en),
+    createdAt: attributes.createdAt,
+    updatedAt: attributes.updatedAt,
+    raw: manga,
+  };
+}
 
 // Get manga list with various filters
 export async function getMangaList(options = {}) {
@@ -15,7 +52,9 @@ export async function getMangaList(options = {}) {
     status = [],
     tags = [],
     originalLanguage,
-    includedTags = [], 
+    includedTags = [],
+    excludedTags = [],
+    ids = [],
   } = options;
 
   try {
@@ -32,118 +71,21 @@ export async function getMangaList(options = {}) {
         originalLanguage,
         // Axios encodes arrays as includedTags[]=<id>
         ...(includedTags && includedTags.length ? { includedTags } : {}),
+        excludedTags: [...BLOCKED_TAGS, ...excludedTags],
+        ids,
       },
     });
 
-    return res.data.data.map((manga) => {
-      const cover = manga.relationships.find((r) => r.type === "cover_art");
-      const author = manga.relationships.find((r) => r.type === "author");
-      const artist = manga.relationships.find((r) => r.type === "artist");
-      
-      // Get the best available title with Thai support
-      const title = manga.attributes.title.th ||
-                   manga.attributes.title.en ||
-                   manga.attributes.title["ja-ro"] ||
-                   manga.attributes.title.ja ||
-                   Object.values(manga.attributes.title)[0] ||
-                   "No Title";
-      
-      // Get description with Thai support
-      const description = manga.attributes.description?.th ||
-                         manga.attributes.description?.en ||
-                         manga.attributes.description?.["ja-ro"] ||
-                         "No description available.";
-      
-      // Get Thai title if available (for subtitle display)
-      const thaiTitle = manga.attributes.title.th || null;
-      
-      // Get cover URL with proper size
-      const coverUrl = cover
-        ? `${UPLOADS_BASE}/covers/${manga.id}/${cover.attributes.fileName}.256.jpg`
-        : "https://via.placeholder.com/300x450?text=No+Cover";
-
-      // Get publication year
-      const year = manga.attributes.year ? manga.attributes.year : "Unknown";
-
-      // Get last chapter
-      const lastChapter = manga.attributes.lastChapter || "Ongoing";
-
-      // Get status
-      const status = manga.attributes.status || "Unknown";
-
-      return {
-        id: manga.id,
-        title,
-        thaiTitle,
-        description,
-        coverUrl,
-        author: author?.attributes?.name || "Unknown Author",
-        artist: artist?.attributes?.name || author?.attributes?.name || "Unknown Artist",
-        status,
-        year,
-        lastChapter,
-        contentRating: manga.attributes.contentRating,
-        publicationDemographic: manga.attributes.publicationDemographic,
-        tags: manga.attributes.tags.map(tag => tag.attributes.name.en),
-        createdAt: manga.attributes.createdAt,
-        updatedAt: manga.attributes.updatedAt,
-        // Keep original data for reference
-        raw: manga,
-      };
-    });
+    return res.data.data.map((manga) => toManga(manga, 512));
   } catch (error) {
     console.error("Error fetching manga list:", error);
     throw new Error("Failed to fetch manga list");
   }
 }
 
-// Convenience: fetch manga filtered by category with pagination
-export async function getMangaByCategory(category, options = {}) {
-  const { limit = 20, offset = 0, order = { updatedAt: "desc" } } = options;
-
-  // Map category to originalLanguage per MangaDex
-  let originalLanguage;
-  switch ((category || "all").toLowerCase()) {
-    case "manga":
-      originalLanguage = ["ja"]; // Japanese
-      break;
-    case "manhwa":
-      originalLanguage = ["ko"]; // Korean
-      break;
-    case "manhua":
-      originalLanguage = ["zh-hans", "zh-hant"]; // Chinese simplified & traditional
-      break;
-    default:
-      originalLanguage = undefined; // All
-  }
-
-  return getMangaList({
-    limit,
-    offset,
-    order,
-    originalLanguage,
-    includes: ["cover_art", "author", "artist"],
-    contentRating: ["safe", "suggestive"],
-  });
-}
-
-// Get adult/18+ manga (doujin) using contentRating filters
-export async function getAdultManga(options = {}) {
-  const {
-    limit = 30,
-    offset = 0,
-    order = { updatedAt: "desc" },
-    originalLanguage,
-  } = options;
-
-  return getMangaList({
-    limit,
-    offset,
-    order,
-    originalLanguage,
-    includes: ["cover_art", "author", "artist"],
-    contentRating: ["erotica", "pornographic"],
-  });
+// Titles for the home page and search suggestions
+export function getGeneralManga(options) {
+  return getMangaList({ contentRating: ["safe", "suggestive"], ...options });
 }
 
 // Get manga by ID with detailed information
@@ -155,57 +97,7 @@ export async function getMangaById(id) {
       },
     });
     
-    const manga = res.data.data;
-    const cover = manga.relationships.find((r) => r.type === "cover_art");
-    const author = manga.relationships.find((r) => r.type === "author");
-    const artist = manga.relationships.find((r) => r.type === "artist");
-    
-    // Get the best available title with Thai support
-    const title = manga.attributes.title.th ||
-                 manga.attributes.title.en ||
-                 manga.attributes.title["ja-ro"] ||
-                 manga.attributes.title.ja ||
-                 Object.values(manga.attributes.title)[0] ||
-                 "No Title";
-    
-    // Get description with Thai support
-    const description = manga.attributes.description?.th ||
-                       manga.attributes.description?.en ||
-                       manga.attributes.description?.["ja-ro"] ||
-                       "No description available.";
-    
-    // Get Thai title if available (for subtitle display)
-    const thaiTitle = manga.attributes.title.th || null;
-    
-    // Get cover URL with better size
-    const coverUrl = cover
-      ? `${UPLOADS_BASE}/covers/${manga.id}/${cover.attributes.fileName}.512.jpg`
-      : "https://via.placeholder.com/500x700?text=No+Cover";
-
-    // Get additional details
-    const year = manga.attributes.year ? manga.attributes.year : "Unknown";
-    const lastChapter = manga.attributes.lastChapter || "Ongoing";
-    const status = manga.attributes.status || "Unknown";
-
-    return {
-      id: manga.id,
-      title,
-      thaiTitle,
-      description,
-      coverUrl,
-      author: author?.attributes?.name || "Unknown Author",
-      artist: artist?.attributes?.name || author?.attributes?.name || "Unknown Artist",
-      status,
-      year,
-      lastChapter,
-      contentRating: manga.attributes.contentRating,
-      publicationDemographic: manga.attributes.publicationDemographic,
-      tags: manga.attributes.tags.map(tag => tag.attributes.name.en),
-      createdAt: manga.attributes.createdAt,
-      updatedAt: manga.attributes.updatedAt,
-      // Keep original data for reference
-      raw: manga,
-    };
+    return toManga(res.data.data, 512);
   } catch (error) {
     console.error(`Error fetching manga ${id}:`, error);
     throw new Error(`Failed to fetch manga details: ${error.message}`);
@@ -239,6 +131,7 @@ export async function getChaptersByMangaId(id, options = {}) {
           offset,
           order,
           groups,
+          contentRating: ALL_RATINGS,
         };
 
         const params =
@@ -253,6 +146,7 @@ export async function getChaptersByMangaId(id, options = {}) {
             signal,
           });
         } catch (err) {
+          if (axios.isCancel(err)) throw err;
           return await axios.get(`${API_BASE}/chapter`, {
             params,
             timeout: 15000,
@@ -266,7 +160,7 @@ export async function getChaptersByMangaId(id, options = {}) {
 
         const chapters = res.data.data.map((chapter) => ({
           id: chapter.id,
-          title: chapter.attributes.title || `Chapter ${chapter.attributes.chapter}`,
+          title: chapter.attributes.title || "",
           chapter: chapter.attributes.chapter,
           volume: chapter.attributes.volume,
           translatedLanguage: chapter.attributes.translatedLanguage,
@@ -291,7 +185,7 @@ export async function getChaptersByMangaId(id, options = {}) {
     } else {
       // Original behavior for non-fetchAll requests
       async function fetchOnce() {
-        const baseParams = { manga: id, limit, offset, order, groups };
+        const baseParams = { manga: id, limit, offset, order, groups, contentRating: ALL_RATINGS };
 
         const params =
           translatedLanguage && translatedLanguage.length
@@ -305,6 +199,7 @@ export async function getChaptersByMangaId(id, options = {}) {
             signal,
           });
         } catch (err) {
+          if (axios.isCancel(err)) throw err;
           return await axios.get(`${API_BASE}/chapter`, {
             params,
             timeout: 15000,
@@ -316,7 +211,7 @@ export async function getChaptersByMangaId(id, options = {}) {
 
       return res.data.data.map((chapter) => ({
         id: chapter.id,
-        title: chapter.attributes.title || `Chapter ${chapter.attributes.chapter}`,
+        title: chapter.attributes.title || "",
         chapter: chapter.attributes.chapter,
         volume: chapter.attributes.volume,
         translatedLanguage: chapter.attributes.translatedLanguage,
@@ -337,6 +232,138 @@ export async function getChaptersByMangaId(id, options = {}) {
   }
 }
 
+// Get a single chapter's metadata, including the manga it belongs to
+export async function getChapterInfo(chapterId, options = {}) {
+  const res = await axios.get(`${API_BASE}/chapter/${chapterId}`, {
+    params: { includes: ["manga", "scanlation_group"] },
+    timeout: 15000,
+    signal: options.signal,
+  });
+  const { attributes, relationships } = res.data.data;
+  const manga = relationships.find((r) => r.type === "manga");
+  const titles = manga?.attributes?.title || {};
+  return {
+    mangaId: manga?.id || null,
+    mangaTitle: titles.en || Object.values(titles)[0] || "",
+    chapter: attributes.chapter,
+    title: attributes.title || "",
+    language: attributes.translatedLanguage,
+    externalUrl: attributes.externalUrl,
+    pages: attributes.pages,
+    groups: relationships
+      .filter((r) => r.type === "scanlation_group")
+      .map((r) => ({ id: r.id, name: r.attributes?.name || "?" })),
+  };
+}
+
+const toNumber = (value) => {
+  const n = parseFloat(value);
+  return Number.isNaN(n) ? null : n;
+};
+
+// Does this volume start counting again, given the chapter numbers seen before it?
+// One stray label (a chapter filed under the wrong volume) must not count as a restart.
+function restartsNumbering(numbers, seen) {
+  const sorted = [...numbers].sort((a, b) => a - b);
+  const seenMin = Math.min(...seen);
+  const seenMax = Math.max(...seen);
+  const [first, second] = sorted;
+  if (first <= Math.max(seenMin, 1) && first <= seenMax) {
+    if (second === undefined ? first <= 1 : second <= Math.max(seenMax, first + 1)) return true;
+  }
+  // Early chapters may be missing, but a whole volume of repeated numbers is a new count
+  return sorted.length >= 3 && sorted.every((n) => seen.has(n));
+}
+
+// Sort one language's chapters into reading order. Each gets a `part`, which goes up
+// whenever numbering restarts, so part + chapter number identifies a chapter.
+// Volumes that number on continuously share a part and are sorted by number alone,
+// because groups often leave the volume out or disagree about it.
+export function orderChapters(chapters) {
+  const volumes = new Map(); // volume -> its distinct chapter numbers
+  for (const c of chapters) {
+    const volume = toNumber(c.volume);
+    const number = toNumber(c.chapter);
+    if (volume === null) continue;
+    if (!volumes.has(volume)) volumes.set(volume, new Set());
+    if (number !== null) volumes.get(volume).add(number);
+  }
+
+  const partOfVolume = new Map();
+  let part = 0;
+  let seen = new Set(); // numbers in the current part
+  for (const [volume, numbers] of [...volumes].sort((a, b) => a[0] - b[0])) {
+    if (numbers.size && seen.size && restartsNumbering(numbers, seen)) {
+      part += 1;
+      seen = new Set();
+    }
+    numbers.forEach((n) => seen.add(n));
+    partOfVolume.set(volume, part);
+  }
+
+  // Where numbering restarts, a chapter without a volume is ambiguous. A labelled chapter
+  // with the same number and title settles it. The rest are usually the newest ones, so they
+  // continue the last part, or follow it as their own part if their numbers are already taken.
+  const key = (c) => `${c.chapter}|${c.title.trim().toLowerCase()}`;
+  const partOfTitle = new Map();
+  if (part > 0) {
+    for (const c of chapters) {
+      const volume = toNumber(c.volume);
+      if (volume !== null && c.title.trim()) partOfTitle.set(key(c), partOfVolume.get(volume));
+    }
+  }
+  const unplaced = (c) => toNumber(c.volume) === null && !partOfTitle.has(key(c));
+  const overlapsLast = part > 0 && chapters.some((c) => unplaced(c) && seen.has(toNumber(c.chapter)));
+  const unplacedPart = overlapsLast ? part + 1 : part;
+
+  return chapters
+    .map((c) => ({
+      ...c,
+      part: unplaced(c) ? unplacedPart : partOfVolume.get(toNumber(c.volume)) ?? partOfTitle.get(key(c)),
+    }))
+    .sort((a, b) => {
+      if (a.part !== b.part) return a.part - b.part;
+      const na = toNumber(a.chapter) ?? Infinity;
+      const nb = toNumber(b.chapter) ?? Infinity;
+      if (na !== nb) return na - nb;
+      return String(a.chapter).localeCompare(String(b.chapter));
+    });
+}
+
+// Closest chapter before (step -1) or after (step 1) the given one in an ordered list,
+// skipping other groups' releases of the same chapter
+export function findNeighborChapter(ordered, id, step) {
+  const index = ordered.findIndex((c) => c.id === id);
+  if (index < 0) return null;
+  const current = ordered[index];
+  for (let i = index + step; i >= 0 && i < ordered.length; i += step) {
+    const other = ordered[i];
+    if (!current.chapter || other.part !== current.part || other.chapter !== current.chapter) return other;
+  }
+  return null;
+}
+
+// Get manga by a list of IDs, keeping the order of the list. Batches that fail are
+// left out; it only throws when every batch failed.
+export async function getMangaByIds(ids) {
+  const valid = ids.filter((id) => UUID.test(id)); // one malformed id fails its whole batch
+  const byId = new Map();
+  let lastError = null;
+  let loaded = 0;
+  for (let i = 0; i < valid.length; i += 100) {
+    const chunk = valid.slice(i, i + 100);
+    try {
+      const list = await getMangaList({ ids: chunk, limit: 100, contentRating: ALL_RATINGS });
+      list.forEach((m) => byId.set(m.id, m));
+      loaded += 1;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  if (lastError && loaded === 0) throw lastError;
+  return valid.map((id) => byId.get(id)).filter(Boolean);
+}
+
 // Get chapter pages for reading
 export async function getChapterPages(chapterId, options = {}) {
   const { signal } = options;
@@ -346,6 +373,7 @@ export async function getChapterPages(chapterId, options = {}) {
       try {
         return await axios.get(`${API_BASE}/at-home/server/${chapterId}`, { timeout: 10000, signal });
       } catch (err) {
+          if (axios.isCancel(err)) throw err;
         return await axios.get(`${API_BASE}/at-home/server/${chapterId}`, { timeout: 15000, signal });
       }
     }
@@ -399,56 +427,11 @@ export async function searchManga(query, options = {}) {
         includes,
         contentRating,
         tags,
+        excludedTags: BLOCKED_TAGS,
       },
     });
 
-    return res.data.data.map((manga) => {
-      const cover = manga.relationships.find((r) => r.type === "cover_art");
-      const author = manga.relationships.find((r) => r.type === "author");
-      const artist = manga.relationships.find((r) => r.type === "artist");
-      
-      // Get the best available title with Thai support
-      const title = manga.attributes.title.th ||
-                   manga.attributes.title.en ||
-                   manga.attributes.title["ja-ro"] ||
-                   manga.attributes.title.ja ||
-                   Object.values(manga.attributes.title)[0] ||
-                   "No Title";
-      
-      // Get description with Thai support
-      const description = manga.attributes.description?.th ||
-                         manga.attributes.description?.en ||
-                         manga.attributes.description?.["ja-ro"] ||
-                         "No description available.";
-      
-      // Get Thai title if available (for subtitle display)
-      const thaiTitle = manga.attributes.title.th || null;
-      
-      // Get cover URL
-      const coverUrl = cover
-        ? `${UPLOADS_BASE}/covers/${manga.id}/${cover.attributes.fileName}`
-        : "https://via.placeholder.com/300x450?text=No+Cover";
-
-      return {
-        id: manga.id,
-        title,
-        thaiTitle,
-        description,
-        coverUrl,
-        author: author?.attributes?.name || "Unknown Author",
-        artist: artist?.attributes?.name || author?.attributes?.name || "Unknown Artist",
-        status: manga.attributes.status || "Unknown",
-        year: manga.attributes.year || "Unknown",
-        lastChapter: manga.attributes.lastChapter || "Ongoing",
-        contentRating: manga.attributes.contentRating,
-        publicationDemographic: manga.attributes.publicationDemographic,
-        tags: manga.attributes.tags.map(tag => tag.attributes.name.en),
-        createdAt: manga.attributes.createdAt,
-        updatedAt: manga.attributes.updatedAt,
-        // Keep original data for reference
-        raw: manga,
-      };
-    });
+    return res.data.data.map((manga) => toManga(manga, 256));
   } catch (error) {
     console.error(`Error searching manga with query "${query}":`, error);
     throw new Error(`Failed to search manga: ${error.message}`);
