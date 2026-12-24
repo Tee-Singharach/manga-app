@@ -1,60 +1,47 @@
-import React from "react";
+import { useSyncExternalStore } from "react";
+import { addToLibrary, getLibrary, removeFromLibrary } from "@/api/me";
+import { createPersistedList } from "./persistedList";
 
-export function loadFavoritesFromStorage() {
-  if (typeof window === "undefined") return [];
+const store = createPersistedList("favorites", (items) => [...new Set(items.map(String))]);
+
+// The backend identifies a browser, not a person, so this browser's own list wins.
+// The server copy is only taken over when there is no local list at all.
+async function sync() {
   try {
-    const raw = window.localStorage.getItem("favorites");
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      return parsed.map(String);
+    const saved = await getLibrary();
+    if (!store.hasData()) {
+      if (saved.length) store.update(() => saved);
+      return;
     }
-    return [];
-  } catch (_) {
-    return [];
+    const wanted = store.get();
+    for (const id of wanted.filter((id) => !saved.includes(id))) await addToLibrary(id);
+    for (const id of saved.filter((id) => !wanted.includes(id))) await removeFromLibrary(id);
+  } catch {
+    // backend unavailable: the next change or visit tries again
   }
 }
 
-export function saveFavoritesToStorage(favorites) {
-  if (typeof window === "undefined") return;
-  try {
-    const unique = Array.from(new Set((favorites || []).map(String)));
-    window.localStorage.setItem("favorites", JSON.stringify(unique));
-  } catch (_) {}
+let syncTimer;
+function change(update) {
+  store.update(update);
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(sync, 500);
 }
 
-export function toggleFavoriteId(currentList, mangaId) {
-  const idStr = String(mangaId);
-  if (!idStr) return currentList || [];
-  const list = Array.isArray(currentList) ? currentList.map(String) : [];
-  const exists = list.includes(idStr);
-  if (exists) {
-    return list.filter((id) => id !== idStr);
-  }
-  return [...list, idStr];
+// Returns a function that puts a removed title back in its old place
+function toggleFavorite(mangaId) {
+  const id = String(mangaId);
+  const index = store.get().indexOf(id);
+  change((list) => (list.includes(id) ? list.filter((f) => f !== id) : [...list, id]));
+  return () => change((list) => (index < 0 || list.includes(id) ? list : list.toSpliced(index, 0, id)));
 }
 
 export function isFavorite(currentList, mangaId) {
-  const idStr = String(mangaId);
-  if (!idStr) return false;
-  const list = Array.isArray(currentList) ? currentList.map(String) : [];
-  return list.includes(idStr);
+  return Array.isArray(currentList) && currentList.map(String).includes(String(mangaId));
 }
 
 export function useFavorites() {
-  const [favorites, setFavorites] = React.useState(() => loadFavoritesFromStorage());
-
-  React.useEffect(() => {
-    setFavorites(loadFavoritesFromStorage());
-  }, []);
-
-  const toggleFavorite = React.useCallback((mangaId) => {
-    setFavorites((prev) => {
-      const next = toggleFavoriteId(prev, mangaId);
-      saveFavoritesToStorage(next);
-      return next;
-    });
-  }, []);
-
-  return { favorites, toggleFavorite };
+  return { favorites: useSyncExternalStore(store.subscribe, store.get), toggleFavorite };
 }
+
+sync();
