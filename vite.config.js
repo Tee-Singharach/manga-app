@@ -1,19 +1,20 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
+// MangaDex rejects proxied requests that carry a browser User-Agent,
+// so the proxy identifies itself honestly.
+const proxyHeaders = { 'user-agent': 'manga-reader-dev/1.0' }
+
 const imageProxyConfig = (remotePath) => ({
   target: 'https://uploads.mangadex.org',
   changeOrigin: true,
   secure: false,
   rewrite: (path) => path.replace(new RegExp(`^/api${remotePath}`), remotePath),
+  headers: proxyHeaders,
+  // The browser adds a localhost Referer, which MangaDex answers with a hotlink
+  // placeholder. The server-side handlers in api/ do not send one either.
   configure: (proxy) => {
-    proxy.on('proxyReq', (proxyReq) => {
-      try {
-        proxyReq.setHeader('referer', 'https://mangadex.org/');
-        proxyReq.setHeader('origin', 'https://uploads.mangadex.org');
-        proxyReq.setHeader('user-agent', 'Mozilla/5.0');
-      } catch {}
-    });
+    proxy.on('proxyReq', (proxyReq) => proxyReq.removeHeader('referer'));
   },
 });
 
@@ -30,6 +31,7 @@ export default defineConfig({
       '/api/data':       imageProxyConfig('/data'),
       '/api': {
         target: 'https://api.mangadex.org',
+        headers: proxyHeaders,
         changeOrigin: true,
         secure: false,
         rewrite: (path) => path.replace(/^\/api/, ''),

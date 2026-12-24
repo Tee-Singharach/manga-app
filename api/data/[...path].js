@@ -8,8 +8,7 @@ export default async function handler(req, res) {
   try {
     const upstream = await fetch(url, {
       headers: {
-        Referer: "https://mangadex.org/",
-        "User-Agent": "Mozilla/5.0 (compatible; MangaReader/1.0)",
+        "User-Agent": "manga-reader/1.0",
       },
     });
 

@@ -8,7 +8,7 @@ export default async function handler(req, res) {
 
   try {
     const upstream = await fetch(url, {
-      headers: { "User-Agent": "Mozilla/5.0" },
+      headers: { "User-Agent": "manga-reader/1.0" },
     });
 
     const contentType = upstream.headers.get("content-type") || "application/json";
