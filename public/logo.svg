@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <clipPath id="tile"><rect width="128" height="128" rx="28"/></clipPath>
+  <g clip-path="url(#tile)">
+  <rect width="128" height="128" fill="#0f2a3a"/>
+  <!-- body and head -->
+  <path d="M64 20c-25 0-41 18-41 43 0 9-3 17-7 25-4 9-3 22 3 40h90c6-18 7-31 3-40-4-8-7-16-7-25 0-25-16-43-41-43z" fill="#dfe8ec"/>
+  <!-- eyes -->
+  <circle cx="43" cy="60" r="9.5" fill="#14212a"/>
+  <circle cx="85" cy="60" r="9.5" fill="#14212a"/>
+  <circle cx="46.500" cy="56.500" r="3.200" fill="#fff"/>
+  <circle cx="88.500" cy="56.500" r="3.200" fill="#fff"/>
+  <!-- muzzle -->
+  <ellipse cx="54" cy="79" rx="13" ry="10.500" fill="#fff"/>
+  <ellipse cx="74" cy="79" rx="13" ry="10.500" fill="#fff"/>
+  <path d="M56 68.500c0-3 16-3 16 0 0 4-5 7.500-8 7.500s-8-3.500-8-7.500z" fill="#14212a"/>
+  <g stroke="#7d929d" stroke-width="2.200" stroke-linecap="round" fill="none">
+    <path d="M44 78 28 74M44 83l-15 3M84 78l16-4M84 83l15 3"/>
+  </g>
+  <!-- open book -->
+  <path d="M64 103c-10-7-24-9-40-7v32h80V96c-16-2-30 0-40 7z" fill="#4cc3e8"/>
+  <path d="M64 103v25" stroke="#0f2a3a" stroke-width="3"/>
+  <!-- flippers -->
+  <ellipse cx="25" cy="110" rx="8" ry="12" transform="rotate(-18 25 110)" fill="#c3d1d8"/>
+  <ellipse cx="103" cy="110" rx="8" ry="12" transform="rotate(18 103 110)" fill="#c3d1d8"/>
+  </g>
+</svg>
